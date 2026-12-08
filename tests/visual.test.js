@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {weights,textureSize,particleBudget,reflectionSize} from '../web/visual-math.js';
+test('biome weights sum to one and blend',()=>{for(let type of ['Dağlık','Karlı','Çöl','Ada','Orman'])for(let h of [0,12,40,170])for(let s of [0,.5,1.4]){let w=weights({type,water:25},h,s,10);assert(w.every(v=>v>=0&&v<=1));assert(Math.abs(w.reduce((a,b)=>a+b,0)-1)<1e-8)}assert(weights({type:'Dağlık',water:25},3,0,10)[2]>.9);assert(weights({type:'Karlı',water:25},45,0,10)[3]>.9)});
+test('quality caps',()=>{assert.equal(textureSize('high'),1024);assert.equal(reflectionSize('low'),0);assert(reflectionSize('medium')<reflectionSize('high'));assert(particleBudget('low')<particleBudget('high'))});
