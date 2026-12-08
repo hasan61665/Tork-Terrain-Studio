@@ -1,2 +1,7 @@
-# Tork-Terrain-Studio
-Sadece oyun motoru geliştirme 
+# Tork Terrain Studio — v0.1 source prototype
+Android 9+ / Three.js WebGL2. Dark green portrait menus based on the supplied concept; landscape exploration and editor. Eight procedural terrain types, adjustable 0.5–10 km square area in 0.5 km increments, low/medium/high quality, forest and water controls, offline deterministic generation, local worlds, dynamic joystick and drag camera, basic terrain raise/lower/flatten and undo. Nearby 128 m chunks have higher tessellation; distant chunks have fewer triangles, skirts cover LOD seams; only nearby chunks exist in memory. HTML5 exports full procedural world, GLB exports center <=500 m terrain mesh, PNG exports normalized 8-bit 512x512 heightmap. No internet permission in installed Android app. Requires WebGL2.
+
+Current visual prototype uses procedural vertex colors, simple trees and flat water, NOT photographic PBR assets, realistic rivers, waves, weather or full brush/toolset. Only first-person exploration and elevated edit camera. Menu uses dark green colors, not an exact visual reproduction. No third-party terrain repository integrated yet; Three.js MIT dependency is pinned. Device performance not tested. Unit tests verify pure terrain math, size and chunk bounds. GitHub Actions builds and publishes debug APK to Releases. GitHub CI downloads npm/Gradle packages; runtime does not need them online.
+
+## Build
+npm install; npm test; npm run build; gradle :app:assembleDebug (Java 17, SDK 35, Gradle 8.9). GitHub Actions workflow publishes v0.1.0 prerelease. Development build, not production signed.

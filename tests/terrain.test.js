@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sizeKm,normalized,elevation,chunkPlan} from '../web/terrain.js';
+test('half-km increments and limits',()=>{assert.equal(sizeKm(.1),.5);assert.equal(sizeKm(30),10);assert.equal(sizeKm(4.24),4);assert.equal(sizeKm(4.26),4.5)});
+test('repeatable terrain and edits',()=>{let p=normalized({seed:42,rough:65,water:20,km:10});let h=elevation(p,50,60);assert.equal(elevation(p,50,60),h);p.edits.push({x:50,z:60,r:20,amount:5});assert.equal(elevation(p,50,60),h+5)});
+test('10 km world keeps a bounded nearby chunk set',()=>{let p=normalized({km:10,quality:'high'});let q=chunkPlan(p,0,0);assert(q.length<=81);assert(q.some(c=>c.n===64));assert(q.some(c=>c.n===8));assert(chunkPlan(p,4999,4999).every(c=>c.x1<=5000&&c.z1<=5000))});

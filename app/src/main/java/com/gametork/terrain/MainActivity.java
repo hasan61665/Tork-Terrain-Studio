@@ -1,0 +1,19 @@
+package com.gametork.terrain;
+import android.app.Activity;import android.os.Bundle;import android.content.Intent;import android.content.pm.ActivityInfo;import android.webkit.*;import android.view.View;import android.net.Uri;import android.util.Base64;import java.io.*;
+public final class MainActivity extends Activity {
+ WebView web;File temp;FileOutputStream out;String name,mime;volatile boolean saving;
+ @Override public void onCreate(Bundle b){super.onCreate(b);web=new WebView(this);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}@Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){Uri u=r.getUrl();if("https".equals(u.getScheme())&&"terrain.local".equals(u.getHost())&&u.getPath()!=null&&u.getPath().matches("/[a-zA-Z0-9_.-]+")){String p=u.getPath().substring(1);try{return new WebResourceResponse(p.endsWith(".js")?"application/javascript":p.endsWith(".css")?"text/css":"text/html","UTF-8",getAssets().open(p));}catch(IOException ignored){}}return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}});web.addJavascriptInterface(new Bridge(),"Tork");setContentView(web);web.loadUrl("https://terrain.local/index.html");}
+ void eval(String s){runOnUiThread(()->web.evaluateJavascript(s,null));}
+ class Bridge{
+ @JavascriptInterface public void landscape(boolean on){runOnUiThread(()->{setRequestedOrientation(on?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);getWindow().getDecorView().setSystemUiVisibility(on?5894:0);});}
+ @JavascriptInterface public void exit(){runOnUiThread(()->finish());}
+ @JavascriptInterface public synchronized String begin(String n,String m){if(saving)return "Dosya kaydediliyor";try{abort();if(!n.matches("[a-zA-Z0-9_.-]{1,90}")||!(m.equals("text/html")||m.equals("model/gltf-binary")||m.equals("image/png")))return "Geçersiz dosya";name=n;mime=m;temp=File.createTempFile("terrain",".tmp",getCacheDir());out=new FileOutputStream(temp);return "ok";}catch(IOException e){return e.toString();}}
+ @JavascriptInterface public synchronized String chunk(String b){try{if(out==null||b.length()>500000)return "Geçersiz parça";out.write(Base64.decode(b,Base64.DEFAULT));return "ok";}catch(Exception e){return e.toString();}}
+ @JavascriptInterface public synchronized void abort(){try{if(out!=null)out.close();}catch(IOException ignored){}out=null;if(temp!=null)temp.delete();temp=null;}
+ @JavascriptInterface public synchronized void finishFile(){try{out.close();out=null;saving=true;runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType(mime);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,42);}catch(Exception e){saving=false;abort();eval("window.exportDone(false)");}});}catch(Exception e){abort();eval("window.exportDone(false)");}}
+ }
+ @Override protected void onActivityResult(int r,int result,Intent d){super.onActivityResult(r,result,d);if(r!=42)return;File f=temp;temp=null;new Thread(()->{boolean ok=false;try{if(result==RESULT_OK&&d!=null&&f!=null){try(InputStream i=new FileInputStream(f);OutputStream o=getContentResolver().openOutputStream(d.getData())){if(o!=null){byte[] b=new byte[65536];int n;while((n=i.read(b))!=-1)o.write(b,0,n);ok=true;}}}}catch(IOException ignored){}finally{if(f!=null)f.delete();saving=false;eval("window.exportDone("+ok+")");}}).start();}
+ @Override public void onBackPressed(){eval("window.androidBack()");}
+ @Override protected void onPause(){super.onPause();eval("window.pauseWorld()");web.onPause();}
+ @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+}

@@ -1,0 +1,41 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: mkdir -p app/src/main/assets/licenses && cp node_modules/three/LICENSE app/src/main/assets/licenses/three.txt
+      - run: gradle :app:assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Tork-Terrain-Studio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tork-Terrain-Studio-APK
+          path: Tork-Terrain-Studio.apk
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 Tork-Terrain-Studio.apk --clobber
+          else
+            gh release create v0.1.0 Tork-Terrain-Studio.apk --target "$GITHUB_SHA" --title 'Tork Terrain Studio v0.1' --notes 'Experimental offline procedural terrain editor and explorer. Device testing required.' --prerelease
+          fi
