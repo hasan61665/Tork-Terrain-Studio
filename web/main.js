@@ -5,6 +5,7 @@ import {weights} from './visual-math.js';
 import {loadPhotos,makeMaterials,atmosphere} from './graphics.js';
 import {makeWater,waterSurface} from './water.js';
 import {leafyTree} from './foliage.js';
+import {ezGeometry} from './ez-adapter.js';
 import {edgeSample,renderedHeight,plantBudget,plantKind,plantHeight,groundSupport} from './seam.js';
 const app=document.querySelector('#app'),toast=document.querySelector('#toast'),native=window.Tork,standalone=!!window.TERRAIN_WORLD;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
@@ -46,7 +47,7 @@ function makeChunk(p,c,m,trees=true,exporting=false,waterFX=null){
  let variant=detail===2?Math.floor(hash(i,Math.floor(c.z0),p.seed+67)*2):0,key=species+':'+detail+':'+variant;
  if(!slots.has(key))slots.set(key,[]);slots.get(key).push([x,support.y,z,plantH,hash(i,Math.floor(c.z0),p.seed+19)*Math.PI*2,species,variant]);
  }
- for(let [key,spots] of slots){if(!m.treeCache)m.treeCache=new Map();let geo=m.treeCache.get(key);if(!geo){geo=leafyTree(spots[0][5],detail,p.seed+spots[0][6]*739+spots[0][5].length*13);geo.leaf.userData.shared=true;geo.trunk.userData.shared=true;m.treeCache.set(key,geo)}
+ for(let [key,spots] of slots){if(!m.treeCache)m.treeCache=new Map();let geo=m.treeCache.get(key);if(!geo){geo=(['palm','fern'].includes(spots[0][5])?leafyTree:ezGeometry)(spots[0][5],detail,p.seed+spots[0][6]*739+spots[0][5].length*13);geo.leaf.userData.shared=true;geo.trunk.userData.shared=true;m.treeCache.set(key,geo)}
  let trunk=new T.InstancedMesh(geo.trunk,m.trunk,spots.length),leaf=new T.InstancedMesh(geo.leaf,m.leaf,spots.length);
  spots.forEach(([x,y,z,h,angle],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,angle,0);dummy.scale.set(h,h,h);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix);leaf.setMatrixAt(i,dummy.matrix)});
  trunk.castShadow=leaf.castShadow=detail===2&&c.d===0&&p.quality==='high';trunk.receiveShadow=true;leaf.receiveShadow=false;group.add(trunk,leaf)}

@@ -14,6 +14,15 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - name: Fetch pinned EZ-Tree source
+        run: |
+          mkdir -p vendor
+          git clone https://github.com/dgreenheck/ez-tree.git vendor/ez-tree
+          git -C vendor/ez-tree checkout --detach dcf309bd86bd521083d9c70f01f2de45fdc7c457
+          mkdir -p app/src/main/assets/licenses
+          cp vendor/ez-tree/LICENSE app/src/main/assets/licenses/ez-tree-engine.txt
+          npx esbuild tests/ez-smoke.js --bundle --platform=node --format=esm --outfile=ez-smoke.mjs
+          node ez-smoke.mjs
       - run: npm test
       - uses: actions/setup-python@v5
         with:
@@ -66,8 +75,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.5.0 >/dev/null 2>&1; then
-            gh release upload v0.5.0 Tork-Terrain-Studio.apk --clobber
+          if gh release view v0.6.0 >/dev/null 2>&1; then
+            gh release upload v0.6.0 Tork-Terrain-Studio.apk --clobber
           else
-            gh release create v0.5.0 Tork-Terrain-Studio.apk --target "$GITHUB_SHA" --title 'Tork Terrain Studio v0.5' --notes 'Non-repeating photo terrain shader, curved desert dunes and distance-aware surface detail. Device testing required.' --prerelease
+            gh release create v0.6.0 Tork-Terrain-Studio.apk --target "$GITHUB_SHA" --title 'Tork Terrain Studio v0.6' --notes 'Actual pinned EZ-Tree geometry generator, instanced LOD, existing terrain and water. Device testing required.' --prerelease
           fi
