@@ -6,13 +6,19 @@ export function hash(x,z,seed){let n=Math.imul(x|0,374761393)^Math.imul(z|0,6682
 function noise(x,z,s){const i=Math.floor(x),j=Math.floor(z);let a=x-i,b=z-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return (hash(i,j,s)*(1-a)+hash(i+1,j,s)*a)*(1-b)+(hash(i,j+1,s)*(1-a)+hash(i+1,j+1,s)*a)*b}
 function fbm(x,z,s){let n=0,a=.5;for(let i=0;i<5;i++){n+=noise(x,z,s+i*293)*a;x*=2.03;z*=2.03;a*=.5}return n}
 export function level(p){return 4+p.water*.22}
+export const smoothstep=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+export function riverCenter(z){return Math.sin(z/185)*48+Math.sin(z/490)*85}
+export function riverHalfWidth(p,z){return 9+p.water*.12+2*Math.sin(z/97)}
+export function riverBed(p,x,z,base){const d=Math.abs(x-riverCenter(z)),w=riverHalfWidth(p,z),L=level(p),bottom=L-1.6-.5*Math.cos(z/83);let near=bottom+(L+.5-bottom)*smoothstep(w*.25,w*1.04,d),bank=smoothstep(w*.85,w+34,d);return near*(1-bank)+base*bank;}
+export function tideAmplitude(p){return p.type==='Ada'?.35:p.type==='Orman'||p.type==='Vadi'?.045:.12}
+export function waterHeight(p,t){return level(p)+tideAmplitude(p)*Math.sin(t*.18)}
 export function elevation(p,x,z){let n=fbm(x/360,z/360,p.seed),ridge=1-Math.abs(2*fbm(x/520+8,z/520-9,p.seed+55)-1),detail=fbm(x/45,z/45,p.seed+71);let a=12+p.rough*2.1,h=(n-.33)*a+detail*9+ridge**4*a*.65;const R=p.km*500;
- if(p.type==='Ada')h=h*.8+35*(1-Math.hypot(x,z)/(R*.72))-15;
+ if(p.type==='Ada'){let radial=Math.hypot(x,z)/R,shore=.69+.045*Math.sin(Math.atan2(z,x)*5+p.seed%7)+.035*Math.cos(Math.atan2(z,x)*9);let d=(shore-radial)*R;let beach=level(p)+d*.10;h=beach+(Math.max(0,h)*.65+8)*smoothstep(8,65,d);h=Math.max(level(p)-32,h)}
  if(p.type==='Vadi'){const river=Math.sin(z/220)*75+Math.sin(z/570)*130;h-=Math.max(0,1-Math.abs(x-river)/130)*a*.85;}
  if(p.type==='Çöl')h=(n-.3)*a*.48+Math.sin(x/29+noise(x/140,z/140,p.seed)*7)*4;
  if(p.type==='Kanyon')h=Math.floor(h/9)*9+detail*3-Math.max(0,1-Math.abs(x-Math.sin(z/150)*60)/75)*a*.85;
- if(p.type==='Orman'){h=level(p)+8+h*.31;let river=Math.sin(z/185)*48+Math.sin(z/490)*85;h-=p.water>0?Math.max(0,1-Math.abs(x-river)/19)**2*24:0;}
+ if(p.type==='Orman'){h=level(p)+7+h*.23;if(p.water>0)h=riverBed(p,x,z,Math.max(level(p)+3.5,h));}
  for(const e of p.edits){let d=Math.hypot(x-e.x,z-e.z);if(d<e.r){let t=(1-d/e.r)**2;h+=e.mode==='flatten'?(e.h-h)*t:e.amount*t}}
  return h}
 export function surface(p,x,z){const h=elevation(p,x,z),s=Math.hypot(elevation(p,x+2,z)-elevation(p,x-2,z),elevation(p,x,z+2)-elevation(p,x,z-2))/4;return {h,kind:h<level(p)+2?'sand':p.type==='Karlı'&&h>level(p)+5||h>150?'snow':s>.7?'rock':p.type==='Çöl'||p.type==='Kanyon'?'sand':'grass'}}
-export function chunkPlan(p,x,z){const R=p.km*500,S=128,cx=Math.floor(x/S),cz=Math.floor(z/S),out=[];const range=p.quality==='high'?4:p.quality==='low'?2:3;for(let j=cz-range;j<=cz+range;j++)for(let i=cx-range;i<=cx+range;i++){let x0=Math.max(-R,i*S),z0=Math.max(-R,j*S),x1=Math.min(R,(i+1)*S),z1=Math.min(R,(j+1)*S);if(x0>=x1||z0>=z1)continue;let d=Math.max(Math.abs(i-cx),Math.abs(j-cz)),n=d<=1?(p.quality==='high'?64:p.quality==='low'?16:32):d<=2?16:8;out.push({key:i+':'+j,n,x0,z0,x1,z1,d})}return out.sort((a,b)=>a.d-b.d)}
+export function chunkPlan(p,x,z){const R=p.km*500,S=128,cx=Math.floor(x/S),cz=Math.floor(z/S),out=[];const range=p.quality==='high'?4:p.quality==='low'?2:3;for(let j=cz-range;j<=cz+range;j++)for(let i=cx-range;i<=cx+range;i++){let x0=Math.max(-R,i*S),z0=Math.max(-R,j*S),x1=Math.min(R,(i+1)*S),z1=Math.min(R,(j+1)*S);if(x0>=x1||z0>=z1)continue;let d=Math.max(Math.abs(i-cx),Math.abs(j-cz)),n=d===0?(p.quality==='high'?128:p.quality==='low'?32:64):d<=1?(p.quality==='high'?64:p.quality==='low'?32:64):d<=2?32:16;out.push({key:i+':'+j,n,x0,z0,x1,z1,d})}return out.sort((a,b)=>a.d-b.d)}

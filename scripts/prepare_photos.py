@@ -35,7 +35,7 @@ for key,ids in [
  ("grass",["leafy_grass","grass_ground","sparse_grass"]),
  ("rock",["rock_ground","rocky_terrain","rocks_ground_01"]),
  ("sand",["sand_01","coast_sand_01","sand_02"]),
- ("snow",["snow_01","snow_02","snow_floor"]),
+ ("snow",["snow_02"]),
  ("soil",["forest_ground_01","forest_floor","brown_mud"]),
  ("bark",["tree_bark_03","bark_brown_02","japanese_zelkova_bark"])]:
     texture(key,ids)

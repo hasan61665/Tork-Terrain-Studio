@@ -13,11 +13,11 @@ export function leafyTree(kind,detail,seed=12){let wood=[],leaves=[],rnd=(i,k)=>
  const branch=(a,b,r,R)=>wood.push(tube(a,b,r,R,far?4:6));
  function card(x,y,z,w,h,az,tilt,i){let g=new T.PlaneGeometry(w,h,1,1);g.rotateX(tilt);g.rotateY(az);g.translate(x,y,z);const color=new T.Color().setHSL(.24+rnd(i,8)*.04,.32,.66+rnd(i,9)*.24),c=[];for(let j=0;j<g.attributes.position.count;j++)c.push(color.r,color.g,color.b);g.setAttribute('color',new T.Float32BufferAttribute(c,3));leaves.push(g)}
  function spray(x,y,z,r,i){let n=near?7:far?2:4;for(let j=0;j<n;j++){let a=j*2.39996+i*.77,d=r*.45*Math.sqrt(rnd(i*19+j,4));card(x+Math.cos(a)*d,y+(rnd(i*19+j,5)-.4)*r,z+Math.sin(a)*d,r*1.55,r*1.5,a,(rnd(i*19+j,6)-.5)*1.7,i*19+j)}}
- let base=[0,0,0],top=[.015,fern?.22:palm?.91:.99,.015];branch(base,top,fern?.012:tall?.025:shrub?.045:.035,.006);
+ let base=[0,-.12,0],top=[.015,fern?.22:palm?.91:.99,.015];branch(base,top,fern?.012:tall?.025:shrub?.045:.035,.006);
  if(palm){let n=near?14:far?5:9;for(let i=0;i<n;i++){let a=i*2.39996,L=fern?.65:.44,y=fern?.18:.91,x=Math.cos(a)*L,z=Math.sin(a)*L;let end=[x,y-(fern?.01:.14),z];branch([0,y,0],end,.009,.002);for(let j=0;j<(near?5:far?2:3);j++){let t=(j+.5)/(near?5:far?2:3);card(x*t,y+.10*Math.sin(t*Math.PI)-.14*t,z*t,L*.63,L*.65,a+Math.PI/2,-.8,i*7+j)}}}
  else if(pine){let n=near?28:far?9:17;for(let i=0;i<n;i++){let t=i/(n-1),y=.2+t*.76,a=i*2.39996,r=.27*(1-t)*(.8+.2*rnd(i,2)),x=Math.cos(a)*r,z=Math.sin(a)*r;branch([0,y,0],[x,y+.05,z],.011*(1-t)+.002,.002);spray(x*.8,y+.06,z*.8,.11*(1-t)+.035,i)}}
  else{let n=near?24:far?7:14;for(let i=0;i<n;i++){let a=i*2.39996,t=rnd(i,2),y=(shrub?.2:tall?.62:.38)+t*(shrub?.60:tall?.26:.48),r=spread*(.55+.45*rnd(i,3)),x=Math.cos(a)*r,z=Math.sin(a)*r;let A=[0,y*.68,0],B=[x*.65,y,z*.65],C=[x,y+.10,z];branch(A,B,.013,.006);if(!far)branch(B,C,.006,.0015);spray(x,y+.08,z,spread*(tall?.72:.65),i);if(near)spray(x*.55,y+.15,z*.55,spread*.50,i+40)}spray(0,.98,0,spread*.65,100);
- if(tall&&!far)for(let i=0;i<5;i++){let a=i*Math.PI*2/5;branch([0,.14,0],[Math.cos(a)*.10,0,Math.sin(a)*.10],.025,.009)}
+
  }
  return {trunk:merge(wood),leaf:merge(leaves)};
 }

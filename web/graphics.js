@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Water} from 'three/addons/objects/Water.js';
+
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {photos} from './photo-data.generated.js';
 import {textureSize,particleBudget,reflectionSize} from './visual-math.js';
@@ -17,12 +17,12 @@ export function makeMaterials(p,exporting=false){
   s.vertexShader='attribute vec4 blendA; attribute float blendB; varying vec4 vBlendA; varying float vBlendB; varying vec2 vTerrainXZ;\n'+s.vertexShader;
   s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBlendA=blendA;vBlendB=blendB;vTerrainXZ=position.xz;');
   s.fragmentShader='varying vec4 vBlendA; varying float vBlendB; varying vec2 vTerrainXZ; uniform sampler2D terrain0,terrain1,terrain2,terrain3,terrain4;\n'+s.fragmentShader;
-  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>', 'vec2 uvT=vTerrainXZ/3.2; vec3 c=texture2D(terrain0,uvT).rgb*vBlendA.x+texture2D(terrain1,vTerrainXZ/4.5).rgb*vBlendA.y+texture2D(terrain2,vTerrainXZ/3.0).rgb*vBlendA.z+texture2D(terrain3,vTerrainXZ/4.0).rgb*vBlendA.w+texture2D(terrain4,vTerrainXZ/3.0).rgb*vBlendB; diffuseColor.rgb*=c;');
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>', 'vec2 uvT=vTerrainXZ/3.2; vec3 snowTex=texture2D(terrain3,vTerrainXZ/2.0).rgb;float snowLum=dot(snowTex,vec3(.2126,.7152,.0722));vec3 snowCol=mix(vec3(.83,.89,.96),vec3(.98,.99,1.),clamp(snowLum,0.,1.));float macro=.985+.015*sin(vTerrainXZ.x*.071)*cos(vTerrainXZ.y*.063);vec3 c=texture2D(terrain0,uvT).rgb*vBlendA.x+texture2D(terrain1,vTerrainXZ/4.5).rgb*vBlendA.y+texture2D(terrain2,vTerrainXZ/3.0).rgb*vBlendA.z+snowCol*macro*vBlendA.w+texture2D(terrain4,vTerrainXZ/3.0).rgb*vBlendB; diffuseColor.rgb*=c;');
  };
  ground.customProgramCacheKey=()=> 'terrain-photoblend-v2';
  const layers=tex.map(map=>new T.MeshStandardMaterial({map,roughness:.94,side:T.DoubleSide}));
  const atlas=leafAtlas(images.ezLeaf||null),leaf=new T.MeshStandardMaterial({map:atlas,alphaTest:.44,transparent:false,color:0xffffff,vertexColors:true,roughness:.88,side:T.DoubleSide});leaf.shadowSide=T.DoubleSide;
- const wind={value:0};if(!exporting){leaf.onBeforeCompile=s=>{s.uniforms.windClock=wind;s.vertexShader='uniform float windClock;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(windClock*1.4+position.y*5.0)*position.y*position.y*0.018; transformed.z += cos(windClock*1.1+position.x*4.0)*position.y*position.y*0.012;')};leaf.customProgramCacheKey=()=> 'tree-wind-v2'}
+ const wind={value:0};if(!exporting){leaf.onBeforeCompile=s=>{s.uniforms.windClock=wind;s.vertexShader='uniform float windClock;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(windClock*1.4+position.y*5.0)*position.y*position.y*0.018; transformed.z += cos(windClock*1.1+position.x*4.0)*position.y*position.y*0.012;');if(p.type==='Karlı'){s.vertexShader='varying float snowTop;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsnowTop=abs(normal.y);');s.fragmentShader='varying float snowTop;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat snowCover=smoothstep(.25,.85,snowTop)*.83;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.94,1.),snowCover);')} };leaf.customProgramCacheKey=()=> 'tree-wind-v3-'+(p.type==='Karlı'?'snow':'green')}
  const trunk=new T.MeshStandardMaterial({map:bark,roughness:1}),water=new T.MeshStandardMaterial({color:0x377d91,roughness:.28,transparent:true,opacity:.87,side:T.DoubleSide});
  return {ground,layers,leaf,trunk,water,wind,dispose(){[ground,...layers,leaf,trunk,water].forEach(m=>m.dispose());[...tex,bark,atlas].forEach(t=>t.dispose())}}
 }
@@ -33,11 +33,6 @@ export function treeGeometry(conifer,near,seed=12){const trunk=[branch([0,0,0],[
  let layers=near?7:4;for(let j=0;j<layers;j++){let y=.24+j*.65/layers,r=.22*(1-j/layers);for(let i=0;i<(near?5:3);i++){let a=i*Math.PI*2/(near?5:3)+j*1.9,x=Math.cos(a)*r,z=Math.sin(a)*r;trunk.push(branch([0,y,0],[x,y+.04,z],.009,.002,5));leaves.push(crown(x*.7,y+.07,z*.7,r*.63,.10,r*.63,seed+j*11+i,0))}}leaves.push(crown(0,.94,0,.07,.12,.07,seed,0));
  }else{let n=near?8:5;for(let i=0;i<n;i++){let a=i*2.39996,y=.45+.38*hash(i,3,seed),r=.13+.13*hash(i,8,seed),x=Math.cos(a)*r,z=Math.sin(a)*r;trunk.push(branch([0,.36+i*.02,0],[x,y,z],.014,.003));leaves.push(crown(x,y+.08,z,.16,.15,.16,seed+i,near?1:0));if(near)leaves.push(crown(x*1.35,y+.03,z*1.35,.10,.11,.10,seed+i+40,0))}leaves.push(crown(0,.88,0,.17,.16,.17,seed,near?1:0))}
  return {trunk:combine(trunk),leaf:combine(leaves)};
-}
-function normals(){const n=128,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d'),d=ctx.createImageData(n,n),h=(x,y)=>Math.sin(x*Math.PI*2/16+y*Math.PI*2/32)+.6*Math.cos(x*Math.PI*2/32-y*Math.PI*2/16);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=new T.Vector3((h(x-1,y)-h(x+1,y))*.5,(h(x,y-1)-h(x,y+1))*.5,1).normalize();d.data.set([Math.round((v.x*.5+.5)*255),Math.round((v.y*.5+.5)*255),Math.round((v.z*.5+.5)*255),255],(y*n+x)*4)}ctx.putImageData(d,0,0);let t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
-export function makeWater(p,m){let size=Math.min(1600,p.km*1000),g=new T.PlaneGeometry(size,size),normal=null,w,rs=reflectionSize(p.quality);if(rs){normal=normals();w=new Water(g,{textureWidth:rs,textureHeight:rs,waterNormals:normal,sunDirection:new T.Vector3(.45,.8,.3).normalize(),sunColor:0xfff0d7,waterColor:0x21656e,distortionScale:1.5,fog:true});w.material.uniforms.size.value=.7;}else{w=new T.Mesh(g,m.water)}
- w.rotation.x=-Math.PI/2;w.position.y=level(p);w.visible=p.water>0||p.type==='Ada';let last=-Infinity,original=w.onBeforeRender;if(rs)w.onBeforeRender=function(...args){let now=performance.now();if(now-last<(p.quality==='high'?100:180))return;last=now;original.apply(this,args)};
- return {mesh:w,update(dt){if(rs)w.material.uniforms.time.value+=dt*.65},dispose(){g.dispose();normal?.dispose();if(rs){w.material.dispose();w.material.uniforms.mirrorSampler.value?.dispose()}}}
 }
 const weatherColors={clear:0x9dc7e2,cloudy:0xa3b4c1,rain:0x778b99,snow:0xc1d1dc,fog:0xb8c6ce};
 export function atmosphere(scene,p){let type=p.weather||'clear',dark=p.timeOfDay==='night',skyColor=dark?0x172c4b:weatherColors[type]||weatherColors.clear;scene.background=new T.Color(skyColor);scene.fog=new T.FogExp2(skyColor,type==='fog'?.012:type==='rain'?.006:type==='snow'?.004:p.type==='Orman'?.0038:p.quality==='high'?.0017:.003);
