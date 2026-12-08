@@ -1,5 +1,5 @@
 """Download genuine CC0 surface photographs during CI, never at runtime."""
-import base64, hashlib, io, json, pathlib, time, urllib.request
+import base64, hashlib, io, json, pathlib, time, urllib.request, urllib.parse
 from PIL import Image
 cache=pathlib.Path(".texture-cache");cache.mkdir(exist_ok=True)
 out={};credits=[]
@@ -39,6 +39,30 @@ for key,ids in [
  ("soil",["forest_ground_01","forest_floor","brown_mud"]),
  ("bark",["tree_bark_03","bark_brown_02","japanese_zelkova_bark"])]:
     texture(key,ids)
+# Optional MIT-licensed EZ-Tree leaf atlas. Validate alpha before bundling.
+# Fetch the demo asset list so the exact filename is not guessed.
+try:
+    api="https://api.github.com/repos/dgreenheck/ez-tree/contents/src/app/public/textures/leaves"
+    req=urllib.request.Request(api,headers={"User-Agent":"TorkTerrainStudio/0.3"})
+    with urllib.request.urlopen(req,timeout=15) as r: entries=json.load(r)
+    files=[x for x in entries if x.get("name","").lower().endswith(".png")]
+    files.sort(key=lambda x: (not ("oak" in x["name"].lower() or "ash" in x["name"].lower()),x["name"]))
+    for e in files[:4]:
+        try:
+            url="https://media.githubusercontent.com/media/dgreenheck/ez-tree/main/src/app/public/textures/leaves/"+urllib.parse.quote(e["name"])
+            raw=fetch(url)
+            with Image.open(io.BytesIO(raw)) as im:
+                im=im.convert("RGBA")
+                if im.getchannel("A").getextrema()[0]>30:continue
+                im.thumbnail((512,512),Image.Resampling.LANCZOS)
+                b=io.BytesIO();im.save(b,"PNG",optimize=True)
+            data=b.getvalue();out["ezLeaf"]="data:image/png;base64,"+base64.b64encode(data).decode()
+            credits.append({"key":"ezLeaf","source":e["html_url"],"license":"MIT","copyright":"Copyright (c) 2024 Daniel Greenheck","sha256":hashlib.sha256(data).hexdigest()})
+            license_path=pathlib.Path("app/src/main/assets/licenses");license_path.mkdir(parents=True,exist_ok=True)
+            with urllib.request.urlopen("https://raw.githubusercontent.com/dgreenheck/ez-tree/main/LICENSE",timeout=15) as r: license_path.joinpath("ez-tree.txt").write_bytes(r.read())
+            print("Embedded EZ-Tree transparent leaf texture",e["name"],flush=True);break
+        except Exception as e: print("Optional leaf atlas:",e,flush=True);out.pop("ezLeaf",None)
+except Exception as e: print("EZ-Tree atlas unavailable; use procedural transparent sprigs:",e,flush=True)
 # At least the six albedo photographs are mandatory. Water normals are generated locally.
 pathlib.Path("web/photo-data.generated.js").write_text("export const photos="+json.dumps(out,separators=(",",":"))+";\n")
 p=pathlib.Path("app/src/main/assets/licenses");p.mkdir(parents=True,exist_ok=True)

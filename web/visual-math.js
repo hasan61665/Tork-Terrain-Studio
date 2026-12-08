@@ -4,7 +4,7 @@ export function weights(p,h,slope,waterline){
  let sand=(p.type==='Çöl'||p.type==='Kanyon')?.86:1-smooth(waterline+1,waterline+7,h);
  if(p.water===0&&p.type!=='Ada'&&p.type!=='Çöl'&&p.type!=='Kanyon')sand=0;
  let rock=smooth(.32,.95,slope),snow=p.type==='Karlı'?smooth(waterline+2,waterline+15,h):smooth(125,180,h);
- let soil=p.type==='Orman'?.42:.13;
+ let soil=p.type==='Orman'?.72:.13;
  const a=(1-rock)*(1-snow),w=[a*(1-sand)*(1-soil),rock*(1-snow),a*sand,snow,a*(1-sand)*soil],sum=w.reduce((a,b)=>a+b,0);
  return w.map(v=>v/Math.max(sum,1e-8));
 }

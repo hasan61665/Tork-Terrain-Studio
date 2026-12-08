@@ -11,7 +11,7 @@ export function elevation(p,x,z){let n=fbm(x/360,z/360,p.seed),ridge=1-Math.abs(
  if(p.type==='Vadi'){const river=Math.sin(z/220)*75+Math.sin(z/570)*130;h-=Math.max(0,1-Math.abs(x-river)/130)*a*.85;}
  if(p.type==='Çöl')h=(n-.3)*a*.48+Math.sin(x/29+noise(x/140,z/140,p.seed)*7)*4;
  if(p.type==='Kanyon')h=Math.floor(h/9)*9+detail*3-Math.max(0,1-Math.abs(x-Math.sin(z/150)*60)/75)*a*.85;
- if(p.type==='Orman')h*=.55;
+ if(p.type==='Orman'){h=level(p)+8+h*.31;let river=Math.sin(z/185)*48+Math.sin(z/490)*85;h-=p.water>0?Math.max(0,1-Math.abs(x-river)/19)**2*24:0;}
  for(const e of p.edits){let d=Math.hypot(x-e.x,z-e.z);if(d<e.r){let t=(1-d/e.r)**2;h+=e.mode==='flatten'?(e.h-h)*t:e.amount*t}}
  return h}
 export function surface(p,x,z){const h=elevation(p,x,z),s=Math.hypot(elevation(p,x+2,z)-elevation(p,x-2,z),elevation(p,x,z+2)-elevation(p,x,z-2))/4;return {h,kind:h<level(p)+2?'sand':p.type==='Karlı'&&h>level(p)+5||h>150?'snow':s>.7?'rock':p.type==='Çöl'||p.type==='Kanyon'?'sand':'grass'}}
