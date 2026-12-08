@@ -66,8 +66,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.4.0 >/dev/null 2>&1; then
-            gh release upload v0.4.0 Tork-Terrain-Studio.apk --clobber
+          if gh release view v0.5.0 >/dev/null 2>&1; then
+            gh release upload v0.5.0 Tork-Terrain-Studio.apk --clobber
           else
-            gh release create v0.4.0 Tork-Terrain-Studio.apk --target "$GITHUB_SHA" --title 'Tork Terrain Studio v0.4' --notes 'Terrain-matched water, shallow banks, animated coastal foam and tides, buried tree bases, clean snow. Device testing required.' --prerelease
+            gh release create v0.5.0 Tork-Terrain-Studio.apk --target "$GITHUB_SHA" --title 'Tork Terrain Studio v0.5' --notes 'Non-repeating photo terrain shader, curved desert dunes and distance-aware surface detail. Device testing required.' --prerelease
           fi

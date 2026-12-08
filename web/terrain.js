@@ -12,10 +12,21 @@ export function riverHalfWidth(p,z){return 9+p.water*.12+2*Math.sin(z/97)}
 export function riverBed(p,x,z,base){const d=Math.abs(x-riverCenter(z)),w=riverHalfWidth(p,z),L=level(p),bottom=L-1.6-.5*Math.cos(z/83);let near=bottom+(L+.5-bottom)*smoothstep(w*.25,w*1.04,d),bank=smoothstep(w*.85,w+34,d);return near*(1-bank)+base*bank;}
 export function tideAmplitude(p){return p.type==='Ada'?.35:p.type==='Orman'||p.type==='Vadi'?.045:.12}
 export function waterHeight(p,t){return level(p)+tideAmplitude(p)*Math.sin(t*.18)}
+// Stable, world-space dune fields: curved, uneven crests with broad windward slopes.
+export function desertDunes(p,x,z){
+ const s=p.seed,angle=hash(21,19,s)*Math.PI*2,ca=Math.cos(angle),sa=Math.sin(angle),u=x*ca+z*sa,v=-x*sa+z*ca;
+ const w1=noise(u/235,v/235,s+412),w2=noise(u/420+12,v/420-7,s+713);
+ const phase=u/(67+32*w2)+1.6*noise(u/210,v/155,s+93)+.8*noise(u/380-3,v/95,s+315);
+ const ridge=t=>{let a=.5+.5*Math.sin(t*Math.PI*2);return Math.pow(a,2.1)};
+ const primary=ridge(phase),secondary=ridge((u*.45+v*.89)/125+1.4*w1);
+ const envelope=smoothstep(.16,.79,noise(x/490,z/490,s+198));
+ const amp=(4+p.rough*.20)*(.35+.65*envelope);
+ return amp*(primary*.76+secondary*.24)*( .68+.32*w1 );
+}
 export function elevation(p,x,z){let n=fbm(x/360,z/360,p.seed),ridge=1-Math.abs(2*fbm(x/520+8,z/520-9,p.seed+55)-1),detail=fbm(x/45,z/45,p.seed+71);let a=12+p.rough*2.1,h=(n-.33)*a+detail*9+ridge**4*a*.65;const R=p.km*500;
  if(p.type==='Ada'){let radial=Math.hypot(x,z)/R,shore=.69+.045*Math.sin(Math.atan2(z,x)*5+p.seed%7)+.035*Math.cos(Math.atan2(z,x)*9);let d=(shore-radial)*R;let beach=level(p)+d*.10;h=beach+(Math.max(0,h)*.65+8)*smoothstep(8,65,d);h=Math.max(level(p)-32,h)}
  if(p.type==='Vadi'){const river=Math.sin(z/220)*75+Math.sin(z/570)*130;h-=Math.max(0,1-Math.abs(x-river)/130)*a*.85;}
- if(p.type==='Çöl')h=(n-.3)*a*.48+Math.sin(x/29+noise(x/140,z/140,p.seed)*7)*4;
+ if(p.type==='Çöl')h=level(p)+(p.water===0?4:0)+(n-.42)*a*.30+desertDunes(p,x,z);
  if(p.type==='Kanyon')h=Math.floor(h/9)*9+detail*3-Math.max(0,1-Math.abs(x-Math.sin(z/150)*60)/75)*a*.85;
  if(p.type==='Orman'){h=level(p)+7+h*.23;if(p.water>0)h=riverBed(p,x,z,Math.max(level(p)+3.5,h));}
  for(const e of p.edits){let d=Math.hypot(x-e.x,z-e.z);if(d<e.r){let t=(1-d/e.r)**2;h+=e.mode==='flatten'?(e.h-h)*t:e.amount*t}}

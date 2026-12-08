@@ -5,26 +5,28 @@ import {photos} from './photo-data.generated.js';
 import {textureSize,particleBudget,reflectionSize} from './visual-math.js';
 import {hash,level} from './terrain.js';
 import {leafAtlas} from './foliage.js';
+import {terrainShader} from './terrain-shader.js';
 let images={};
 export async function loadPhotos(){images=Object.fromEntries(await Promise.all(Object.entries(photos).map(([k,v])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve([k,im]);im.onerror=()=>reject(Error('HD doku okunamadı: '+k));im.src=v}))));for(let k of ['grass','rock','sand','snow','soil','bark'])if(!images[k])throw Error('Doku eksik: '+k)}
 const kinds=['grass','rock','sand','snow','soil'];
 export function photoTexture(key,q){const c=document.createElement('canvas');c.width=c.height=textureSize(q);c.getContext('2d').drawImage(images[key],0,0,c.width,c.height);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=q==='high'?8:4;return t}
 export function makeMaterials(p,exporting=false){
- const tex=kinds.map(k=>photoTexture(k,p.quality)),bark=photoTexture('bark',p.quality);
+ const desert=p.type==='Çöl',tex=kinds.map(k=>photoTexture(k==='sand'&&desert&&images.desertSand?'desertSand':k,p.quality)),bark=photoTexture('bark',p.quality),alt=images.grassAlt?photoTexture('grassAlt',p.quality):tex[0],shader=terrainShader(p.quality,desert);
  const ground=new T.MeshStandardMaterial({roughness:.94,side:T.DoubleSide});
  ground.onBeforeCompile=s=>{
   for(let i=0;i<5;i++)s.uniforms['terrain'+i]={value:tex[i]};
   s.vertexShader='attribute vec4 blendA; attribute float blendB; varying vec4 vBlendA; varying float vBlendB; varying vec2 vTerrainXZ;\n'+s.vertexShader;
   s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBlendA=blendA;vBlendB=blendB;vTerrainXZ=position.xz;');
-  s.fragmentShader='varying vec4 vBlendA; varying float vBlendB; varying vec2 vTerrainXZ; uniform sampler2D terrain0,terrain1,terrain2,terrain3,terrain4;\n'+s.fragmentShader;
-  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>', 'vec2 uvT=vTerrainXZ/3.2; vec3 snowTex=texture2D(terrain3,vTerrainXZ/2.0).rgb;float snowLum=dot(snowTex,vec3(.2126,.7152,.0722));vec3 snowCol=mix(vec3(.83,.89,.96),vec3(.98,.99,1.),clamp(snowLum,0.,1.));float macro=.985+.015*sin(vTerrainXZ.x*.071)*cos(vTerrainXZ.y*.063);vec3 c=texture2D(terrain0,uvT).rgb*vBlendA.x+texture2D(terrain1,vTerrainXZ/4.5).rgb*vBlendA.y+texture2D(terrain2,vTerrainXZ/3.0).rgb*vBlendA.z+snowCol*macro*vBlendA.w+texture2D(terrain4,vTerrainXZ/3.0).rgb*vBlendB; diffuseColor.rgb*=c;');
+  s.uniforms.grassAlt={value:alt};
+  s.fragmentShader=shader.header+s.fragmentShader;
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',shader.fragment);
  };
- ground.customProgramCacheKey=()=> 'terrain-photoblend-v2';
+ ground.customProgramCacheKey=()=> 'terrain-photoblend-v5-'+p.quality+'-'+desert;
  const layers=tex.map(map=>new T.MeshStandardMaterial({map,roughness:.94,side:T.DoubleSide}));
  const atlas=leafAtlas(images.ezLeaf||null),leaf=new T.MeshStandardMaterial({map:atlas,alphaTest:.44,transparent:false,color:0xffffff,vertexColors:true,roughness:.88,side:T.DoubleSide});leaf.shadowSide=T.DoubleSide;
  const wind={value:0};if(!exporting){leaf.onBeforeCompile=s=>{s.uniforms.windClock=wind;s.vertexShader='uniform float windClock;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(windClock*1.4+position.y*5.0)*position.y*position.y*0.018; transformed.z += cos(windClock*1.1+position.x*4.0)*position.y*position.y*0.012;');if(p.type==='Karlı'){s.vertexShader='varying float snowTop;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsnowTop=abs(normal.y);');s.fragmentShader='varying float snowTop;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat snowCover=smoothstep(.25,.85,snowTop)*.83;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.94,1.),snowCover);')} };leaf.customProgramCacheKey=()=> 'tree-wind-v3-'+(p.type==='Karlı'?'snow':'green')}
  const trunk=new T.MeshStandardMaterial({map:bark,roughness:1}),water=new T.MeshStandardMaterial({color:0x377d91,roughness:.28,transparent:true,opacity:.87,side:T.DoubleSide});
- return {ground,layers,leaf,trunk,water,wind,dispose(){[ground,...layers,leaf,trunk,water].forEach(m=>m.dispose());[...tex,bark,atlas].forEach(t=>t.dispose())}}
+ return {ground,layers,leaf,trunk,water,wind,dispose(){[ground,...layers,leaf,trunk,water].forEach(m=>m.dispose());new Set([...tex,bark,atlas,alt]).forEach(t=>t.dispose())}}
 }
 function branch(a,b,r1,r2,sides=6){let A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=new T.CylinderGeometry(r2,r1,d.length(),sides,1);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));g.translate(...A.add(B).multiplyScalar(.5).toArray());return g}
 function combine(list){let g=mergeGeometries(list);list.forEach(v=>v.dispose());return g}

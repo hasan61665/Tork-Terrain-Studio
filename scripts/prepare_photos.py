@@ -39,6 +39,9 @@ for key,ids in [
  ("soil",["forest_ground_01","forest_floor","brown_mud"]),
  ("bark",["tree_bark_03","bark_brown_02","japanese_zelkova_bark"])]:
     texture(key,ids)
+# Additional photo sources are optional; existing bundled photographs remain the fallback.
+texture("grassAlt",["sparse_grass"],required=False)
+texture("desertSand",["aerial_beach_01"],required=False)
 # Optional MIT-licensed EZ-Tree leaf atlas. Validate alpha before bundling.
 # Fetch the demo asset list so the exact filename is not guessed.
 try:
